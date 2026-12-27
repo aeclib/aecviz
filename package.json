@@ -1,0 +1,41 @@
+{
+  "name": "@aeclib/aecviz",
+  "version": "0.1.0",
+  "type": "module",
+  "license": "Apache-2.0",
+  "description": "Framework-agnostic 2D (Plan, Elevation) and 3D Isometric SVG visualization engine and lightweight GitHub Pages studio for @aeclib/schema building models.",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup src/index.ts src/cli.ts --format esm,cjs --dts --clean",
+    "dev:app": "vite --config app/vite.config.ts",
+    "build:app": "vite build --config app/vite.config.ts",
+    "preview:app": "vite preview --config app/vite.config.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "verify": "npm run typecheck && npm run test && npm run build && npm run build:app"
+  },
+  "dependencies": {
+    "@aeclib/schema": "file:../schema/packages/ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "solid-js": "^1.9.5",
+    "tsup": "^8.3.5",
+    "typescript": "^5.7.3",
+    "vite": "^6.1.1",
+    "vite-plugin-solid": "^2.11.2",
+    "vitest": "^3.0.5"
+  }
+}
