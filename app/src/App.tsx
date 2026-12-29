@@ -4,6 +4,7 @@ import type { VizThemeMode } from '@aeclib/aecviz';
 import { CanvasPane, type SelectionTarget } from './components/CanvasPane';
 import { InspectorPane } from './components/InspectorPane';
 import { EXAMPLE_PRESETS } from './examples';
+import { decodeHashToJson, encodeModelToHash } from './urlPayload';
 
 const REPO_URL = 'https://github.com/aeclib/aecviz';
 
@@ -60,15 +61,63 @@ export function App() {
   const initialModel = EXAMPLE_PRESETS[0].model;
   const [jsonText, setJsonText] = createSignal(JSON.stringify(initialModel, null, 2));
   const [presetId, setPresetId] = createSignal(EXAMPLE_PRESETS[0].id);
+  const [customLabel, setCustomLabel] = createSignal<string | null>(null);
   const [theme, setTheme] = createSignal<VizThemeMode>('light');
   const [sidebarMode, setSidebarMode] = createSignal<'properties' | 'json'>('properties');
   const [selection, setSelection] = createSignal<SelectionTarget>({ kind: 'wall', id: initialModel.walls[2].id });
-  const [copied, setCopied] = createSignal(false);
+  const [copiedMessage, setCopiedMessage] = createSignal<string | null>(null);
+  const [loadError, setLoadError] = createSignal<string | null>(null);
   const [jsonMenuOpen, setJsonMenuOpen] = createSignal(false);
 
   let jsonMenuRef: HTMLDivElement | undefined;
+  let fileInputRef: HTMLInputElement | undefined;
+
+  const showCopiedPill = (msg: string) => {
+    setCopiedMessage(msg);
+    window.setTimeout(() => setCopiedMessage(null), 1800);
+  };
+
+  const applyExternalJson = (text: string, fallbackLabel: string) => {
+    setLoadError(null);
+    setJsonText(text);
+    try {
+      const raw = JSON.parse(text);
+      const res = validateBuildingModel(raw);
+      const title = res.model?.metadata?.title?.trim();
+      setCustomLabel(title || fallbackLabel);
+      setPresetId('custom');
+      if (res.model) {
+        if (res.model.walls[0]) {
+          setSelection({ kind: 'wall', id: res.model.walls[0].id });
+        } else if (res.model.plates[0]) {
+          setSelection({ kind: 'plate', id: res.model.plates[0].id });
+        } else {
+          setSelection(null);
+        }
+      }
+    } catch {
+      setCustomLabel(fallbackLabel);
+      setPresetId('custom');
+    }
+  };
+
+  const loadFromHash = async (hash: string) => {
+    try {
+      const decoded = await decodeHashToJson(hash);
+      if (decoded !== null) {
+        applyExternalJson(decoded, 'Shared URL Model');
+      }
+    } catch (err) {
+      setLoadError(`Could not decode URL model: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  };
 
   onMount(() => {
+    void loadFromHash(window.location.hash);
+
+    const onHashChange = () => {
+      void loadFromHash(window.location.hash);
+    };
     const onDocClick = (e: MouseEvent) => {
       if (jsonMenuOpen() && jsonMenuRef && !jsonMenuRef.contains(e.target as Node)) {
         setJsonMenuOpen(false);
@@ -79,9 +128,11 @@ export function App() {
         setJsonMenuOpen(false);
       }
     };
+    window.addEventListener('hashchange', onHashChange);
     document.addEventListener('mousedown', onDocClick);
     document.addEventListener('keydown', onKeyDown);
     onCleanup(() => {
+      window.removeEventListener('hashchange', onHashChange);
       document.removeEventListener('mousedown', onDocClick);
       document.removeEventListener('keydown', onKeyDown);
     });
@@ -110,27 +161,64 @@ export function App() {
   };
 
   const loadPreset = (id: string) => {
+    if (id === 'custom') return;
     const found = EXAMPLE_PRESETS.find((p) => p.id === id);
     if (!found) return;
+    setLoadError(null);
+    setCustomLabel(null);
     setPresetId(id);
     setJsonText(JSON.stringify(found.model, null, 2));
     setSelection(found.model.walls[0] ? { kind: 'wall', id: found.model.walls[0].id } : null);
+    if (window.location.hash) {
+      window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+    }
   };
 
-  const handleCopyJson = async () => {
+  const copyTextToClipboard = async (text: string) => {
     try {
-      await navigator.clipboard.writeText(jsonText());
+      await navigator.clipboard.writeText(text);
     } catch {
       const ta = document.createElement('textarea');
-      ta.value = jsonText();
+      ta.value = text;
       document.body.appendChild(ta);
       ta.select();
       document.execCommand('copy');
       document.body.removeChild(ta);
     }
-    setCopied(true);
+  };
+
+  const handleCopyJson = async () => {
+    await copyTextToClipboard(jsonText());
     setJsonMenuOpen(false);
-    window.setTimeout(() => setCopied(false), 1800);
+    showCopiedPill('Copied');
+  };
+
+  const handleCopyShareLink = async () => {
+    try {
+      const hash = await encodeModelToHash(jsonText());
+      const shareUrl = `${window.location.origin}${window.location.pathname}${window.location.search}${hash}`;
+      await copyTextToClipboard(shareUrl);
+      setJsonMenuOpen(false);
+      showCopiedPill('Link copied');
+    } catch (err) {
+      setLoadError(`Could not encode share link: ${err instanceof Error ? err.message : String(err)}`);
+      setJsonMenuOpen(false);
+    }
+  };
+
+  const handleOpenFile = (file: File | undefined) => {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        applyExternalJson(reader.result, file.name);
+      }
+    };
+    reader.onerror = () => {
+      setLoadError(`Failed to read file "${file.name}".`);
+    };
+    reader.readAsText(file);
+    setJsonMenuOpen(false);
   };
 
   const handleDownloadJson = () => {
@@ -157,7 +245,15 @@ export function App() {
   };
 
   return (
-    <div class={`app-shell ${theme() === 'dark' ? 'dark' : ''}`}>
+    <div
+      class={`app-shell ${theme() === 'dark' ? 'dark' : ''}`}
+      onDragOver={(e) => e.preventDefault()}
+      onDrop={(e) => {
+        e.preventDefault();
+        const file = e.dataTransfer?.files?.[0];
+        if (file) handleOpenFile(file);
+      }}
+    >
       <header class="topbar">
         <div class="topbar-left">
           <span class="brand">aecviz</span>
@@ -197,10 +293,24 @@ export function App() {
               value={presetId()}
               onChange={(e) => loadPreset(e.currentTarget.value)}
             >
+              <Show when={customLabel()}>
+                {(label) => <option value="custom">{label()}</option>}
+              </Show>
               {EXAMPLE_PRESETS.map((p) => (
                 <option value={p.id}>{p.label}</option>
               ))}
             </select>
+
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".json,application/json"
+              style={{ display: 'none' }}
+              onChange={(e) => {
+                handleOpenFile(e.currentTarget.files?.[0]);
+                e.currentTarget.value = '';
+              }}
+            />
 
             <div class="dropdown-wrap" ref={jsonMenuRef}>
               <button
@@ -208,19 +318,29 @@ export function App() {
                 onClick={() => setJsonMenuOpen((o) => !o)}
                 aria-haspopup="menu"
                 aria-expanded={jsonMenuOpen()}
-                title="JSON actions (Copy, Format, Download)"
+                title="JSON actions (Open, Copy, Share Link, Format, Download)"
               >
                 <BracesIcon />
-                <Show when={copied()}>
-                  <span class="copied-pill">Copied</span>
+                <Show when={copiedMessage()}>
+                  {(msg) => <span class="copied-pill">{msg()}</span>}
                 </Show>
                 <ChevronDownIcon />
               </button>
 
               <Show when={jsonMenuOpen()}>
                 <div class="dropdown-menu" role="menu">
+                  <button
+                    class="dropdown-item"
+                    role="menuitem"
+                    onClick={() => fileInputRef?.click()}
+                  >
+                    Open JSON File…
+                  </button>
                   <button class="dropdown-item" role="menuitem" onClick={handleCopyJson}>
                     Copy JSON
+                  </button>
+                  <button class="dropdown-item" role="menuitem" onClick={handleCopyShareLink}>
+                    Copy Share Link
                   </button>
                   <button class="dropdown-item" role="menuitem" onClick={handleFormatJson}>
                     Format JSON
@@ -272,6 +392,10 @@ export function App() {
               value={jsonText()}
               onInput={(e) => setJsonText(e.currentTarget.value)}
             />
+          </Show>
+
+          <Show when={loadError()}>
+            {(err) => <div class="status-bar err">{err()}</div>}
           </Show>
 
           <Show

@@ -8,10 +8,10 @@ Framework-agnostic 2D (`Plan`, `Elevation`) and 3D Isometric SVG visualization e
 
 - **Pure TypeScript → SVG Library (`src/`):** Zero UI framework dependencies. Works in SolidJS (`lateral-viz`), Node/Python headless workflows (`skill-modules`), and PDF/HTML permit calculation reports.
 - **Interactive Static Web App (`app/`):**
-  1. Paste any `aeclib.building/v0` JSON (or pick a built-in example).
+  1. Paste, drop, open, or deep-link any `aeclib.building/v0` JSON (`#z=<base64url(deflate-raw(json))>` — client-side only, never sent to a server) or pick a built-in example.
   2. Drag to rotate the 3D isometric camera (`SW / SE / NE / NW` snaps) or switch to `Plan` / `Elevation` with zoom & pan controls.
   3. Click any wall, gridline, beam, column, or plate to edit properties (toggle shear/bearing wall roles, shift gridlines with linked elements) with live two-way JSON sync.
-  4. Use the **`{ }`** menu to **Copy**, **Format**, or **Download** the updated JSON back to your local workspace.
+  4. Use the **`{ }`** menu to **Open JSON File…**, **Copy JSON**, **Copy Share Link**, **Format**, or **Download** the updated JSON back to your local workspace.
 
 ## Development
 
