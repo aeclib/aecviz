@@ -2,6 +2,12 @@ import type { BuildingModel } from '@aeclib/schema';
 import { escapeXml, formatFeetInches, round2 } from './format';
 import { buildBuildingScene3D } from './mesh';
 import {
+  renderWorldOverlays,
+  type FaceStyleResolver,
+  type IsoOverlayContext,
+  type WorldOverlayPrimitive,
+} from './overlays';
+import {
   ISO_CORNER_ANGLES,
   autoFitBoundsCamera,
   projectPoint,
@@ -22,6 +28,14 @@ export interface IsoRenderOptions {
   showHeader?: boolean;
   selectedId?: string | null;
   title?: string;
+  /** Optional per-face style override (e.g. heatmaps, utilization, zones). */
+  faceStyle?: FaceStyleResolver;
+  /** Optional declarative world-space overlay primitives (projected via active IsoCamera). */
+  overlays?: WorldOverlayPrimitive[];
+  /** Optional custom SVG markup rendered beneath building faces. */
+  renderUnderlay?: (ctx: IsoOverlayContext) => string;
+  /** Optional custom SVG markup rendered above building faces & framing. */
+  renderOverlay?: (ctx: IsoOverlayContext) => string;
 }
 
 export function renderIsoSvg(model: BuildingModel, options: IsoRenderOptions = {}): string {
@@ -51,11 +65,27 @@ export function renderIsoSvg(model: BuildingModel, options: IsoRenderOptions = {
   const cam = autoFitBoundsCamera(fitBounds, azimuthDeg, elevationDeg, width, height - headerOffset, 44, 16);
   cam.originY += headerOffset / 2;
 
+  const overlayCtx: IsoOverlayContext = {
+    camera: cam,
+    bounds: b,
+    scene,
+    width,
+    height,
+    theme,
+    project: (pt) => projectPoint(pt, cam),
+    projectPolygon: (verts) => projectPolygon(verts, cam),
+  };
+
   const parts: string[] = [];
   parts.push(
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif">`,
   );
   parts.push(`<rect x="0" y="0" width="${width}" height="${height}" fill="${theme.bg}" />`);
+
+  if (options.renderUnderlay) {
+    const underlay = options.renderUnderlay(overlayCtx);
+    if (underlay) parts.push(`<g class="custom-underlay">${underlay}</g>`);
+  }
 
   if (showHeader) {
     const titleText = options.title ?? model.metadata?.title ?? '3D Isometric Model';
@@ -107,6 +137,7 @@ export function renderIsoSvg(model: BuildingModel, options: IsoRenderOptions = {
     let fill = theme.wallFaceFill;
     let stroke = theme.wallFaceStroke;
     let opacity = '0.88';
+    let strokeWidth = 1.15;
     const isSel = options.selectedId === face.id;
 
     if (face.kind === 'plate') {
@@ -133,17 +164,26 @@ export function renderIsoSvg(model: BuildingModel, options: IsoRenderOptions = {
       }
     }
 
+    const customStyle = options.faceStyle?.(face);
+    if (customStyle) {
+      if (customStyle.fill !== undefined) fill = customStyle.fill;
+      if (customStyle.stroke !== undefined) stroke = customStyle.stroke;
+      if (customStyle.fillOpacity !== undefined) opacity = String(customStyle.fillOpacity);
+      if (customStyle.strokeWidth !== undefined) strokeWidth = customStyle.strokeWidth;
+    }
+
     if (isSel) {
       fill = 'rgba(37, 99, 235, 0.34)';
       stroke = '#2563eb';
       opacity = '0.95';
+      strokeWidth = 2.4;
     }
 
     const wallAttr = face.kind === 'wall' && face.id.startsWith('wall-')
       ? ` data-wall-id="${escapeXml(face.id.slice(5))}" style="cursor:pointer"`
       : '';
     parts.push(
-      `  <polygon data-face-id="${escapeXml(face.id)}"${wallAttr} points="${proj.pointsStr}" fill="${fill}" fill-opacity="${opacity}" stroke="${stroke}" stroke-width="${isSel ? 2.4 : 1.15}" stroke-linejoin="round" />`,
+      `  <polygon data-face-id="${escapeXml(face.id)}"${wallAttr} points="${proj.pointsStr}" fill="${fill}" fill-opacity="${opacity}" stroke="${stroke}" stroke-width="${strokeWidth}" stroke-linejoin="round" />`,
     );
   }
   parts.push('</g>');
@@ -174,6 +214,15 @@ export function renderIsoSvg(model: BuildingModel, options: IsoRenderOptions = {
       );
     }
     parts.push('</g>');
+  }
+
+  if (options.overlays?.length) {
+    parts.push(renderWorldOverlays(options.overlays, (pt) => projectPoint(pt, cam), theme));
+  }
+
+  if (options.renderOverlay) {
+    const overlay = options.renderOverlay(overlayCtx);
+    if (overlay) parts.push(`<g class="custom-overlay">${overlay}</g>`);
   }
 
   parts.push('</svg>');

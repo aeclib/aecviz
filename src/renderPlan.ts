@@ -1,6 +1,11 @@
 import type { BuildingModel, Wall } from '@aeclib/schema';
 import { computePlanBounds } from './bounds';
 import { escapeXml, formatFeetInches, round2 } from './format';
+import {
+  renderWorldOverlays,
+  type PlanOverlayContext,
+  type WorldOverlayPrimitive,
+} from './overlays';
 import { resolveTheme, type VizTheme, type VizThemeMode } from './theme';
 
 export interface PlanRenderOptions {
@@ -17,6 +22,12 @@ export interface PlanRenderOptions {
   showHeader?: boolean;
   selectedId?: string | null;
   title?: string;
+  /** Optional declarative world-space overlay primitives (projected in 2D Plan X/Y). */
+  overlays?: WorldOverlayPrimitive[];
+  /** Optional custom SVG markup rendered beneath plates/walls (e.g. diaphragm zones, joist bays). */
+  renderUnderlay?: (ctx: PlanOverlayContext) => string;
+  /** Optional custom SVG markup rendered above walls/framing/dimensions. */
+  renderOverlay?: (ctx: PlanOverlayContext) => string;
 }
 
 function wallColor(wall: Wall, theme: VizTheme): { color: string; strokeWidth: number; dash?: string } {
@@ -64,6 +75,19 @@ export function renderPlanSvg(model: BuildingModel, options: PlanRenderOptions =
   const sx = (xFt: number) => round2(offsetX + (xFt - planBounds.minX) * scale);
   const sy = (yFt: number) => round2(offsetY + (planBounds.maxY - yFt) * scale);
 
+  const overlayCtx: PlanOverlayContext = {
+    bounds: planBounds,
+    width,
+    height,
+    scale,
+    theme,
+    project: ([xFt, yFt]) => ({ x: sx(xFt), y: sy(yFt) }),
+    unproject: (px, py) => [
+      round2(planBounds.minX + (px - offsetX) / scale),
+      round2(planBounds.maxY - (py - offsetY) / scale),
+    ],
+  };
+
   const plates = levelId === 'all' ? model.plates : model.plates.filter((p) => p.level_id === levelId);
   const walls = levelId === 'all' ? model.walls : model.walls.filter((w) => w.level_id === levelId);
   const beams = levelId === 'all' ? model.beams : model.beams.filter((b) => b.level_id === levelId);
@@ -74,6 +98,11 @@ export function renderPlanSvg(model: BuildingModel, options: PlanRenderOptions =
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif">`,
   );
   parts.push(`<rect x="0" y="0" width="${width}" height="${height}" fill="${theme.bg}" />`);
+
+  if (options.renderUnderlay) {
+    const underlay = options.renderUnderlay(overlayCtx);
+    if (underlay) parts.push(`<g class="custom-underlay">${underlay}</g>`);
+  }
 
   // Header
   if (showHeader) {
@@ -349,6 +378,15 @@ export function renderPlanSvg(model: BuildingModel, options: PlanRenderOptions =
       lx += item.label.length * 5.8 + 16;
     }
     parts.push('</g>');
+  }
+
+  if (options.overlays?.length) {
+    parts.push(renderWorldOverlays(options.overlays, (pt) => ({ x: sx(pt.x), y: sy(pt.y) }), theme));
+  }
+
+  if (options.renderOverlay) {
+    const overlay = options.renderOverlay(overlayCtx);
+    if (overlay) parts.push(`<g class="custom-overlay">${overlay}</g>`);
   }
 
   parts.push('</svg>');

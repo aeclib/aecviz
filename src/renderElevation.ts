@@ -1,6 +1,12 @@
 import type { BuildingModel } from '@aeclib/schema';
 import { escapeXml, formatFeetInches, round2 } from './format';
 import { buildBuildingScene3D } from './mesh';
+import {
+  renderWorldOverlays,
+  type ElevationOverlayContext,
+  type FaceStyleResolver,
+  type WorldOverlayPrimitive,
+} from './overlays';
 import type { Vec3 } from './projection';
 import { resolveTheme, type VizTheme, type VizThemeMode } from './theme';
 
@@ -16,6 +22,14 @@ export interface ElevationRenderOptions {
   showGrids?: boolean;
   showHeader?: boolean;
   title?: string;
+  /** Optional per-face style override. */
+  faceStyle?: FaceStyleResolver;
+  /** Optional declarative world-space overlay primitives. */
+  overlays?: WorldOverlayPrimitive[];
+  /** Optional custom SVG markup rendered beneath building faces. */
+  renderUnderlay?: (ctx: ElevationOverlayContext) => string;
+  /** Optional custom SVG markup rendered above building faces & level markers. */
+  renderOverlay?: (ctx: ElevationOverlayContext) => string;
 }
 
 function projectToElev(p: Vec3, dir: ElevationDirection): { u: number; v: number; depth: number } {
@@ -71,11 +85,32 @@ export function renderElevationSvg(model: BuildingModel, options: ElevationRende
   const su = (u: number) => round2(offsetX + (u - minU) * scale);
   const sv = (v: number) => round2(groundY - (v - minV) * scale);
 
+  const projectElev3D = (pt: Vec3) => {
+    const p = projectToElev(pt, dir);
+    return { x: su(p.u), y: sv(p.v), depth: p.depth };
+  };
+
+  const overlayCtx: ElevationOverlayContext = {
+    direction: dir,
+    bounds: b,
+    scene,
+    width,
+    height,
+    scale,
+    theme,
+    project: projectElev3D,
+  };
+
   const parts: string[] = [];
   parts.push(
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif">`,
   );
   parts.push(`<rect x="0" y="0" width="${width}" height="${height}" fill="${theme.bg}" />`);
+
+  if (options.renderUnderlay) {
+    const underlay = options.renderUnderlay(overlayCtx);
+    if (underlay) parts.push(`<g class="custom-underlay">${underlay}</g>`);
+  }
 
   if (showHeader) {
     const titleText = options.title ?? model.metadata?.title ?? 'Building Elevation';
@@ -123,15 +158,24 @@ export function renderElevationSvg(model: BuildingModel, options: ElevationRende
   parts.push('<g class="faces">');
   for (const item of projectedFaces) {
     const ptsStr = item.pts.map((p) => `${su(p.u)},${sv(p.v)}`).join(' ');
-    const fill =
+    let fill =
       item.face.kind === 'roof'
         ? theme.roofFaceFill
         : item.face.kind === 'parapet'
           ? theme.parapetFill
           : theme.wallFaceFill;
-    const stroke = item.face.kind === 'roof' ? theme.roofFaceStroke : theme.wallFaceStroke;
+    let stroke = item.face.kind === 'roof' ? theme.roofFaceStroke : theme.wallFaceStroke;
+    let strokeWidth = 1.2;
+    let opacityAttr = '';
+    const custom = options.faceStyle?.(item.face);
+    if (custom) {
+      if (custom.fill !== undefined) fill = custom.fill;
+      if (custom.stroke !== undefined) stroke = custom.stroke;
+      if (custom.strokeWidth !== undefined) strokeWidth = custom.strokeWidth;
+      if (custom.fillOpacity !== undefined) opacityAttr = ` fill-opacity="${custom.fillOpacity}"`;
+    }
     parts.push(
-      `  <polygon data-face-id="${escapeXml(item.face.id)}" points="${ptsStr}" fill="${fill}" stroke="${stroke}" stroke-width="1.2" stroke-linejoin="round" />`,
+      `  <polygon data-face-id="${escapeXml(item.face.id)}" points="${ptsStr}" fill="${fill}"${opacityAttr} stroke="${stroke}" stroke-width="${strokeWidth}" stroke-linejoin="round" />`,
     );
   }
   parts.push('</g>');
@@ -173,6 +217,15 @@ export function renderElevationSvg(model: BuildingModel, options: ElevationRende
       );
     }
     parts.push('</g>');
+  }
+
+  if (options.overlays?.length) {
+    parts.push(renderWorldOverlays(options.overlays, projectElev3D, theme));
+  }
+
+  if (options.renderOverlay) {
+    const overlay = options.renderOverlay(overlayCtx);
+    if (overlay) parts.push(`<g class="custom-overlay">${overlay}</g>`);
   }
 
   parts.push('</svg>');
