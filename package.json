@@ -21,10 +21,11 @@
     "build": "tsup src/index.ts src/cli.ts --format esm,cjs --dts --clean",
     "dev:app": "vite --config app/vite.config.ts",
     "build:app": "vite build --config app/vite.config.ts",
+    "build:studio-plugin": "vite build --config studio-plugin/vite.config.ts && cp studio-plugin/aeckit-plugin.json studio-plugin/dist/aeckit-plugin.json",
     "preview:app": "vite preview --config app/vite.config.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "verify": "npm run typecheck && npm run test && npm run build && npm run build:app"
+    "verify": "npm run typecheck && npm run test && npm run build && npm run build:app && npm run build:studio-plugin"
   },
   "dependencies": {
     "@aeclib/schema": "file:../schema/packages/ts"

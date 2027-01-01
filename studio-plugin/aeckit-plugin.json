@@ -1,0 +1,41 @@
+{
+  "id": "aecviz",
+  "name": "Building Model Visualizer (aecviz)",
+  "version": "0.1.0",
+  "description": "Interactive 3D Isometric, 2D Plan, and Elevation viewer & element editor for aeclib.building/v0 models.",
+  "entry": "index.js",
+  "fileMatchers": ["**/*.json"],
+  "jsonTypeMatchers": ["aeclib.building/*"],
+  "leftPanels": [
+    {
+      "id": "models",
+      "title": "Models",
+      "icon": "box",
+      "kind": "custom"
+    }
+  ],
+  "settings": [
+    {
+      "name": "autoOpenInspector",
+      "label": "Auto-open inspector on building models",
+      "type": "boolean",
+      "default": false
+    },
+    {
+      "name": "defaultInspectorTab",
+      "label": "Default inspector tab",
+      "type": "select",
+      "default": "properties",
+      "options": ["properties", "source"]
+    },
+    {
+      "name": "defaultView",
+      "label": "Default model view",
+      "type": "select",
+      "default": "iso",
+      "options": ["iso", "plan", "elev"]
+    }
+  ],
+  "views": [],
+  "skills": []
+}

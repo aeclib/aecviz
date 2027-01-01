@@ -1,4 +1,4 @@
-import { createMemo, createSignal, Show } from 'solid-js';
+import { createEffect, createMemo, createSignal, Show, type JSX } from 'solid-js';
 import type { BuildingModel } from '@aeclib/schema';
 import {
   ISO_CORNER_ANGLES,
@@ -7,6 +7,7 @@ import {
   renderPlanSvg,
   type ElevationDirection,
   type IsoCornerPreset,
+  type VizTheme,
   type VizThemeMode,
 } from '@aeclib/aecviz';
 
@@ -23,9 +24,12 @@ export type SelectionTarget =
 
 interface CanvasPaneProps {
   model: BuildingModel | null;
-  theme: VizThemeMode;
+  theme: VizThemeMode | VizTheme;
   selection: SelectionTarget;
   onSelect: (sel: SelectionTarget) => void;
+  initialView?: ActiveView;
+  toolbarRight?: JSX.Element;
+  onSvgChange?: (svg: string, view: ActiveView) => void;
 }
 
 const MIN_ZOOM = 0.4;
@@ -47,7 +51,7 @@ function toSelectedKey(sel: SelectionTarget): string | null {
 }
 
 export function CanvasPane(props: CanvasPaneProps) {
-  const [view, setView] = createSignal<ActiveView>('iso');
+  const [view, setView] = createSignal<ActiveView>(props.initialView ?? 'iso');
   const [azimuth, setAzimuth] = createSignal(ISO_CORNER_ANGLES.SW.azimuthDeg);
   const [elevation, setElevation] = createSignal(ISO_CORNER_ANGLES.SW.elevationDeg);
   const [corner, setCorner] = createSignal<IsoCornerPreset | undefined>('SW');
@@ -203,6 +207,10 @@ export function CanvasPane(props: CanvasPaneProps) {
     });
   });
 
+  createEffect(() => {
+    props.onSvgChange?.(svgMarkup(), view());
+  });
+
   return (
     <div class="canvas-pane">
       <div class="canvas-toolbar">
@@ -266,6 +274,10 @@ export function CanvasPane(props: CanvasPaneProps) {
               ))}
             </select>
           </div>
+        </Show>
+
+        <Show when={props.toolbarRight}>
+          <div class="pill-group">{props.toolbarRight}</div>
         </Show>
       </div>
 

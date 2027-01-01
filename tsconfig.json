@@ -18,6 +18,8 @@
     "src/**/*.ts",
     "app/src/**/*.ts",
     "app/src/**/*.tsx",
+    "studio-plugin/src/**/*.ts",
+    "studio-plugin/src/**/*.tsx",
     "tests/**/*.ts"
   ]
 }

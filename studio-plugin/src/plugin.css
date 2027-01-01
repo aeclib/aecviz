@@ -1,0 +1,469 @@
+/* Scoped styles for @aeclib/aecviz inside aeckit/studio (Swiss grid Light/Dark tokens). */
+
+.aecviz-plugin,
+.aecviz-inspector {
+  --text-muted: var(--muted, #6b7280);
+  color: var(--ink, #1a1a1a);
+  font-family: var(--font-body, Inter, system-ui, sans-serif);
+}
+
+.aecviz-plugin {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg, #f8f8f6);
+  overflow: hidden;
+}
+
+.aecviz-inspector {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: var(--surface, #ffffff);
+}
+
+.aecviz-plugin .canvas-pane {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  background: var(--bg, #f8f8f6);
+}
+
+.aecviz-plugin .canvas-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  background: var(--surface, #ffffff);
+  border-bottom: 1px solid var(--border, #e2e2dc);
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+
+.aecviz-plugin .pill-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.aecviz-plugin .btn,
+.aecviz-inspector .btn {
+  padding: 4px 8px;
+  border-radius: 0;
+  border: 1px solid var(--border-strong, #c8c8c0);
+  background: var(--surface, #ffffff);
+  color: var(--ink, #141413);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  line-height: 1.2;
+}
+
+.aecviz-plugin .btn:hover,
+.aecviz-inspector .btn:hover {
+  background: var(--surface-hover, #eaeae4);
+  border-color: var(--ink, #1a1a1a);
+}
+
+.aecviz-plugin .btn-sm,
+.aecviz-inspector .btn-sm {
+  padding: 3px 7px;
+  font-size: 11px;
+}
+
+.aecviz-plugin .btn-active,
+.aecviz-inspector .btn-active {
+  background: var(--accent-soft, rgba(15, 118, 110, 0.1));
+  border-color: var(--accent, #0f766e);
+  color: var(--accent, #0f766e);
+  font-weight: 600;
+}
+
+.aecviz-inspector .btn-danger {
+  color: var(--danger, #b91c1c);
+  border-color: var(--danger, #b91c1c);
+  background: transparent;
+}
+
+.aecviz-inspector .btn-danger:hover {
+  background: var(--danger, #b91c1c);
+  color: #ffffff;
+}
+
+.aecviz-plugin select.select-input,
+.aecviz-inspector select.select-input,
+.aecviz-inspector input.text-input {
+  padding: 4px 7px;
+  border-radius: 0;
+  border: 1px solid var(--border-strong, #c8c8c0);
+  background: var(--surface, #ffffff);
+  color: var(--ink, #141413);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 11px;
+  outline: none;
+  min-width: 0;
+}
+
+.aecviz-plugin select.select-input:focus,
+.aecviz-inspector select.select-input:focus,
+.aecviz-inspector input.text-input:focus {
+  border-color: var(--accent, #0f766e);
+}
+
+.aecviz-plugin .canvas-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  overflow: hidden;
+  user-select: none;
+  position: relative;
+  background: var(--bg, #f8f8f6);
+}
+
+.aecviz-plugin .canvas-stage.orbit-cursor {
+  cursor: grab;
+}
+
+.aecviz-plugin .canvas-stage.orbit-cursor:active {
+  cursor: grabbing;
+}
+
+.aecviz-plugin .svg-host {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.aecviz-plugin .svg-host svg {
+  max-width: 100%;
+  max-height: 100%;
+  width: 100%;
+  height: auto;
+  border-radius: 0;
+  border: 1px solid var(--border, #e2e2dc);
+}
+
+.aecviz-plugin .orbit-hint {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 10.5px;
+  padding: 3px 8px;
+  border-radius: 0;
+  background: var(--surface, #ffffff);
+  color: var(--muted, #5c5c56);
+  border: 1px solid var(--border, #e2e2dc);
+  pointer-events: none;
+}
+
+.aecviz-plugin .zoom-hud {
+  position: absolute;
+  bottom: 12px;
+  right: 12px;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 0;
+  border: 1px solid var(--border-strong, #c8c8c0);
+  background: var(--surface, #ffffff);
+  z-index: 10;
+}
+
+.aecviz-plugin .zoom-btn,
+.aecviz-plugin .zoom-readout {
+  height: 26px;
+  border: none;
+  background: transparent;
+  color: var(--ink, #141413);
+  cursor: pointer;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 12px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.aecviz-plugin .zoom-btn {
+  width: 26px;
+}
+
+.aecviz-plugin .zoom-readout {
+  min-width: 46px;
+  padding: 0 6px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  border-left: 1px solid var(--border, #e2e2dc);
+  border-right: 1px solid var(--border, #e2e2dc);
+}
+
+.aecviz-plugin .zoom-btn:hover,
+.aecviz-plugin .zoom-readout:hover {
+  background: var(--surface-hover, #eaeae4);
+}
+
+/* Inspector Pane styles (portaled into Studio's native Right Inspector Pane) */
+.aecviz-inspector .pane-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  background: var(--surface, #f2f2ee);
+  border-bottom: 1px solid var(--border, #e5e7eb);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  flex-shrink: 0;
+}
+
+.aecviz-inspector .inspector-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.aecviz-inspector .section-card {
+  border: 1px solid var(--border, #e2e2dc);
+  border-radius: 0;
+  padding: 9px;
+  background: var(--bg, #f8f8f6);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.aecviz-inspector .section-title {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted, #5c5c56);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.aecviz-inspector .field-row {
+  display: grid;
+  grid-template-columns: 86px 1fr;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+}
+
+.aecviz-inspector .field-row label {
+  color: var(--muted, #5c5c56);
+  font-size: 11px;
+}
+
+.aecviz-inspector .coord-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+
+.aecviz-inspector .role-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+
+.aecviz-inspector .item-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.aecviz-inspector .list-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 5px 7px;
+  border-radius: 0;
+  border: 1px solid var(--border, #e2e2dc);
+  background: var(--surface, #ffffff);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.aecviz-inspector .list-row:hover {
+  border-color: var(--accent, #0f766e);
+}
+
+.aecviz-inspector .list-row.selected {
+  border-color: var(--accent, #0f766e);
+  background: var(--accent-soft, rgba(15, 118, 110, 0.1));
+}
+
+.aecviz-inspector .dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.aecviz-inspector .checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--muted, #5c5c56);
+}
+
+.aecviz-status-bar {
+  padding: 5px 10px;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 11px;
+  border-top: 1px solid var(--border, #e5e7eb);
+  background: var(--surface, #f2f2ee);
+  color: var(--muted, #6b7280);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.aecviz-status-bar.ok {
+  color: var(--accent, #0f766e);
+}
+
+.aecviz-status-bar.err {
+  color: var(--danger, #b91c1c);
+}
+
+/* Left Models Panel */
+.aecviz-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: var(--bg, #f8f8f6);
+  color: var(--ink, #1a1a1a);
+}
+
+.aecviz-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border, #e5e7eb);
+  background: var(--surface, #f2f2ee);
+  flex-shrink: 0;
+}
+
+.aecviz-panel-title {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.aecviz-panel-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.aecviz-card {
+  border: 1px solid var(--border, #e2e2dc);
+  background: var(--bg, #f8f8f6);
+  padding: 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.aecviz-model-row {
+  border: 1px solid var(--border, #e2e2dc);
+  background: var(--surface, #ffffff);
+  padding: 8px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  cursor: pointer;
+}
+
+.aecviz-model-row:hover {
+  border-color: var(--accent, #0f766e);
+}
+
+.aecviz-model-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink, #141413);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.aecviz-model-path {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 10.5px;
+  color: var(--muted, #5c5c56);
+  word-break: break-all;
+}
+
+.aecviz-model-meta {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 10.5px;
+  color: var(--muted, #5c5c56);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.aecviz-form-label {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 11px;
+  color: var(--muted, #5c5c56);
+}
+
+.aecviz-input {
+  padding: 5px 7px;
+  border-radius: 0;
+  border: 1px solid var(--border-strong, #c8c8c0);
+  background: var(--surface, #ffffff);
+  color: var(--ink, #141413);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 11.5px;
+  outline: none;
+  width: 100%;
+}
+
+.aecviz-input:focus {
+  border-color: var(--accent, #0f766e);
+}
